@@ -1,5 +1,5 @@
 use twitch_irc::login::StaticLoginCredentials;
-use twitch_irc::SecureTCPTransport;
+use twitch_irc::PlainTCPTransport;
 use twitch_irc::TwitchIRCClient;
 use twitch_irc::message::ServerMessage;
 
@@ -87,12 +87,12 @@ fn parse_args<I: std::iter::Iterator<Item = String>>(mut args: I) -> Args {
 			'q' => out.flags |= QUIET,
 
 			'f' => out.file = match args.next() {
-				Some(a) => Some(Box::leak(a.clone().into_boxed_str())),
+				Some(a) => Some(Box::leak(a.into_boxed_str())),
 				None    => panic!("Missing argument after `-f`\n {}\n{}", USAGE, ERR_MESSAGE),
 			},
 
 			'i' => out.ignore.push(match args.next() {
-				Some(a) => Box::leak(a.clone().into_boxed_str()),
+				Some(a) => Box::leak(a.into_boxed_str()),
 				None    => panic!("Missing argument after `-i`\n {}\n{}", USAGE, ERR_MESSAGE),
 			}),
 
@@ -106,9 +106,9 @@ fn parse_args<I: std::iter::Iterator<Item = String>>(mut args: I) -> Args {
 
 const BROADCASTER_COLOUR: Colour = RGB(233, 25,  22 );
 const MODERATOR_COLOUR: Colour   = RGB(0,   173, 3  );
-const VIP_COLOUR: Colour         = RGB(244, 5,   185);  
-const FOUNDER_COLOUR: Colour     = RGB(170, 64,  213);  
-const SUBSCRIBER_COLOUR: Colour  = RGB(130, 5,   180);  
+const VIP_COLOUR: Colour         = RGB(244, 5,   185);
+const FOUNDER_COLOUR: Colour     = RGB(170, 64,  213);
+const SUBSCRIBER_COLOUR: Colour  = RGB(130, 5,   180);
 const BITS_COLOUR: Colour        = RGB(193, 178, 17 );
 const DEFAULT_COLOUR: Colour     = RGB(255, 255, 255);
 const UNKNOWN_COLOUR: Colour     = RGB(200, 200, 200);
@@ -220,7 +220,7 @@ async fn handle_msg(args: &Args, msg: twitch_irc::message::PrivmsgMessage) {
 #[tokio::main]
 async fn main() {
 	std::panic::set_hook(Box::new(|info| {
-		eprintln!("{info}");
+		eprintln!("{}", info.payload_as_str().unwrap());
 		exit(1);
 	}));
 
@@ -233,7 +233,7 @@ async fn main() {
 	dbg!(&args);
 
 	let (mut message, client) = 
-		TwitchIRCClient::<SecureTCPTransport, StaticLoginCredentials>::new(
+		TwitchIRCClient::<PlainTCPTransport, StaticLoginCredentials>::new(
 			twitch_irc::ClientConfig::default());
 
 	let _args = Arc::clone(&args);
@@ -245,7 +245,7 @@ async fn main() {
 	});
 
 	args.names.iter().for_each(|name|
-		client.join(String::from(*name)).expect("Failed to join"));
+		client.join(name.to_lowercase()).expect("Failed to join"));
 
 	handle.await.unwrap()
 }
