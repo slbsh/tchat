@@ -35,7 +35,7 @@ const HELP_MESSAGE: &str =
 
     All of the colour options work properly only within \x1b[4mtruecolor\x1b[0m terminals.
 
-    \x1b[1mOPTIONS\x1b[0m
+\x1b[1mOPTIONS\x1b[0m
     -V  print current program version
     -h  print this message
 
